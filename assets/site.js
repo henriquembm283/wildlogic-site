@@ -177,148 +177,15 @@ void main(){
   const mark = document.querySelector(".company");
   if (mark) codeField(mark.querySelector("canvas"), mark, [mark.querySelector("svg")], { cell: 14, r: 0.4, lx: 0.3, ly: 0.5, wx: 0.22, wy: 0.25, dim: 0.42, tex: 0.22 } /* quiet here: the facts are the point, the logo stays solid */);
 
-  // "everything is data": how far the galaxy has scrolled away (0 to 1). The stars use it to turn into falling digits, the stage uses it to build itself.
-  let dataG = 0;
-  // ride preview: a camera over the galaxy (where it looks, how close, where that point sits on screen). The galaxy draws through it when set.
-  let cam = null, rideTick = null, galGeo = null;
-  const hsh = (a, b, c) => { const v = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return v - Math.floor(v); };
-  const sprites = {};
-  const digit = (one, acc) => { const key = (one ? "1" : "0") + (acc ? "a" : "p"); let c = sprites[key]; if (c) return c;
-    c = sprites[key] = document.createElement("canvas"); c.width = 24; c.height = 36; const x = c.getContext("2d");
-    x.font = '700 26px "Bricolage Grotesque", sans-serif'; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = acc ? "#ccff3d" : "#f4f3ef"; x.fillText(one ? "1" : "0", 12, 19); return c; };
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { for (const k in sprites) delete sprites[k]; });
-
-  /* ---------------- galaxy: a two-armed spiral whose stars drift slowly outward along the arms; seven of them are links ---------------- */
-  const gal = document.querySelector(".galaxy");
-  if (gal) {
-    const cv = gal.querySelector("canvas"), ctx = cv.getContext("2d"), links = [...gal.querySelectorAll(".stars a")], head = gal.querySelector(".galaxy-head");
-    const TAU = Math.PI * 2, small = innerWidth < 700, WIND = 4.6;
-    let seed = 7; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    const gauss = () => rnd() + rnd() + rnd() - 1.5;
-    const armR = (u) => 0.05 + Math.pow(u, 0.9) * 1.0, armA = (arm, r) => arm * Math.PI + WIND * Math.pow(r, 0.72);
-    const pts = [];
-    for (let i = 0, n = small ? 3600 : 9000; i < n; i++) {
-      const kind = rnd(), p = { s: rnd(), acc: rnd() < 0.03, k: 0, u: rnd(), arm: i % 2, ja: 0, jr: 0, r: 0, a: 0 };
-      if (kind < 0.19) { p.k = 1; p.r = Math.pow(rnd(), 1.6) * 0.2; p.a = rnd() * TAU; }                          // the bright middle
-      else if (kind < 0.62) { p.ja = gauss() * 0.3; p.jr = gauss() * 0.035; }                                      // the crisp ridge of each arm
-      else if (kind < 0.95) { p.ja = gauss() * 0.8; p.jr = gauss() * 0.09; }                                       // the softer body around it
-      else { p.k = 2; p.r = 0.2 + Math.pow(rnd(), 0.6) * 1.15; p.a = rnd() * TAU; }                                 // loose stars around
-      p.big = p.k !== 2 && rnd() < 0.005;                                                                           // a few bright ones get a small cross
-      pts.push(p);
-    }
-    const pins = links.map((l) => ({ l, g: l.dataset.g.split(",").map(Number), m: l.dataset.m.split(",").map(Number), x: 0, y: 0, w: 0, h: 0, flip: false }));
-    // with a mouse: pointing at a star shows a small framed picture of that project beside it, so you see what the name is before you click.
-    if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
-      links.forEach((l) => {
-        if (!l.dataset.bg) return; let img = null; const pin = pins.find((q) => q.l === l);
-        const on = () => {
-          if (!img) { img = new Image(); img.alt = ""; img.decoding = "async"; img.src = l.dataset.bg; if (l.dataset.bgInv !== undefined) img.className = "inv"; l.querySelector("i").append(img); }
-          // a framed picture sits just above its star (below when there is no room above), kept inside the section
-          const w = 184, h = 118, gr = gal.getBoundingClientRect(), ir = l.querySelector("i").getBoundingClientRect(), il = ir.left - gr.left, it = ir.top - gr.top, hr = head.getBoundingClientRect();
-          const left = Math.max(12, Math.min(W - 12 - w, pin.flip ? il + 44 - w : il)), up = it - 4 - h > (left < hr.right - gr.left + 16 ? hr.bottom - gr.top + 8 : 12), top = up ? it - 4 - h : it + 48;
-          l.style.setProperty("--tx", (left - il).toFixed(0) + "px"); l.style.setProperty("--ty", (top - it).toFixed(0) + "px"); l.style.setProperty("--to", (pin.flip ? "100% " : "0 ") + (up ? "100%" : "0"));
-          requestAnimationFrame(() => requestAnimationFrame(() => l.classList.add("pic")));
-        };
-        const off = () => l.classList.remove("pic");
-        l.addEventListener("pointerenter", on); l.addEventListener("pointerleave", off); l.addEventListener("focus", on); l.addEventListener("blur", off);
-      });
-    }
-    // the zeros and ones of the hero carry on into the top of this section and thin out to nothing, so the two sections read as one sky
-    const bits = document.createElement("canvas"), bctx = bits.getContext("2d"); let bitsAt = -1e9, bitsW = 0, bitsN = 0;
-    const bitsPaint = (now) => {
-      bitsAt = now; bitsW = W; bitsN++; const cw = W < 700 ? 9 : 11, ch = cw * 1.4, fh = Math.min(H * 0.55, 500), hr = head.getBoundingClientRect(), gr = gal.getBoundingClientRect();
-      const y0 = 0;                                                    // the hero's rows are shifted to end exactly on its bottom edge, so these rows simply carry on
-      bits.width = W * dpr; bits.height = Math.ceil(fh) * dpr; bctx.setTransform(dpr, 0, 0, dpr, 0, 0); bctx.clearRect(0, 0, W, fh);
-      bctx.font = "700 " + (cw * 1.15).toFixed(1) + 'px "Bricolage Grotesque", sans-serif'; bctx.textAlign = "center"; bctx.textBaseline = "middle"; bctx.fillStyle = "#f4f3ef";
-      const hx = hr.right - gr.left, hy = hr.bottom - gr.top, hh = (ix, iy, k) => { const v = Math.sin(ix * 12.9898 + iy * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
-      for (let iy = 0; y0 + iy * ch < fh; iy++) { const y = y0 + iy * ch + ch / 2, t = clamp01(1 - y / fh), keep = 0.5 * t * t;
-        for (let ix = 0; ix * cw < W; ix++) { const x = ix * cw + cw / 2;
-          if (hh(ix, iy, 1) > keep) continue;                            // fewer and fewer the further down
-          const near = clamp01(Math.max(x - hx, y - hy, 0) / 90);        // fades out softly towards the heading instead of stopping at a box
-          if (near <= 0) continue;
-          const flip = hh(ix, iy, 2) < 0.12 ? bitsN : 0;                 // a few change now and then
-          bctx.globalAlpha = (0.2 + 0.4 * hh(ix, iy, 3)) * (0.3 + 0.7 * t) * near; bctx.fillText(hh(ix, iy, 4 + flip) > 0.5 ? "1" : "0", x, y); } }
-    };
-    let W = 0, H = 0, dpr = 1, rx = 0, ry = 0, raf = 0, vis = false, born = 0, mx = 0, my = 0, ox = 0, oy = 0, tilt = 0, cx0 = 0, cy0 = 0;
-    const spot = (r, a, rot, grow) => { const x = Math.cos(a + rot) * r * rx * grow, y = Math.sin(a + rot) * r * ry * grow, ct = Math.cos(tilt), st = Math.sin(tilt); return [x * ct - y * st, x * st + y * ct]; };
-    // where the seven names sit: on the arms, then nudged apart so no two names, the heading or the edges ever touch, at any window size
-    const place = () => {
-      const tall = H > W, m = W < 480 ? 12 : 20, pad = W < 480 ? 10 : 16, hr = head.getBoundingClientRect(), gr = gal.getBoundingClientRect(), hRight = hr.right - gr.left + pad, hBottom = hr.bottom - gr.top + pad;
-      pins.forEach((p) => {
-        { const r = p.g[1] ? armR(p.g[1]) : 0, q = spot(r, armA(p.g[0], r), 0, 1); p.x = cx0 + q[0]; p.y = cy0 + q[1]; }
-        p.l.classList.remove("flip"); p.w = p.l.offsetWidth; p.h = p.l.offsetHeight;
-        p.flip = p.x > W * 0.6 || p.x + p.w > W - m; p.l.classList.toggle("flip", p.flip); p.l.classList.toggle("core", !p.g[1]);
-      });
-      const L = (p) => (p.flip ? p.x - p.w + 22 : p.x - 22), T = (p) => p.y - 22;
-      const keep = (p) => {
-        let l = L(p), t = T(p);
-        const dl = Math.max(m, Math.min(W - m - p.w, l)) - l; p.x += dl; l += dl;
-        const top = l < hRight ? hBottom : m, dt = Math.max(top, Math.min(H - m - p.h, t)) - t; p.y += dt;
-      };
-      for (let it = 0; it < 240; it++) {
-        pins.forEach(keep);
-        for (let i = 0; i < pins.length; i++) for (let j = i + 1; j < pins.length; j++) {
-          const a = pins[i], b = pins[j], ox2 = Math.min(L(a) + a.w, L(b) + b.w) - Math.max(L(a), L(b)) + pad, oy2 = Math.min(T(a) + a.h, T(b) + b.h) - Math.max(T(a), T(b)) + pad;
-          if (ox2 <= 0 || oy2 <= 0) continue;
-          if (oy2 <= ox2 || W < 480) { const d = oy2 / 2 * (T(a) <= T(b) ? 1 : -1); a.y -= d; b.y += d; } else { const d = ox2 / 2 * (L(a) <= L(b) ? 1 : -1); a.x -= d; b.x += d; }
-        }
-      }
-      pins.forEach(keep);
-    };
-    const size = () => { W = gal.clientWidth; H = gal.clientHeight; dpr = Math.min(devicePixelRatio || 1, 2); cv.width = W * dpr; cv.height = H * dpr;
-      const tall = H > W; rx = tall ? Math.min(H * 0.5, W * 1.25) : Math.min(W * 0.46, H * 0.94); ry = tall ? Math.min(W * 0.47, rx * 0.62) : rx * 0.52; tilt = tall ? -1.25 : -0.3; cx0 = W * 0.5; cy0 = H * (tall ? 0.56 : 0.54); place(); };
-    galGeo = () => ({ W, H, cx0, cy0, pins });
-    const draw = (now) => {
-      if (rideTick) rideTick(now);
-      const f = reduce || !born ? 1 : clamp01((now - born) / 1700), e = 1 - Math.pow(1 - f, 3);            // forms once, ease-out
-      const rot = -(1 - e) * 0.9, grow = 0.5 + 0.5 * e, flow = reduce ? 0 : now * 0.0000045, spin = reduce ? 0 : now * 0.00003;
-      const g = dataG, zoom = 1 + g * g * 4.5, sink = g * H * 0.42, away = 1 - smooth(0.5, 1, g);   // scrolling on, you fly into the galaxy: it swells from its middle, the stars rush past and thin out, and the projects are what is behind them
-      ox += (mx - ox) * 0.05; oy += (my - oy) * 0.05;
-      const dk = W < 480 ? 0 : 1, cx = cx0 + ox * 18 * dk, cy = cy0 + oy * 12 * dk;   // no drift on a narrow screen: there is no room to spare at the edges
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-      if (now - bitsAt > 1600 || bitsW !== W) bitsPaint(now); ctx.globalAlpha = cam ? e * (1 - cam.k) : e; ctx.drawImage(bits, 0, 0, bits.width / dpr, bits.height / dpr); ctx.globalAlpha = 1;
-      let pi = 0;
-      for (const p of pts) { pi++;
-        let r = p.r, a = p.a, fade = 1;
-        if (p.k === 0) { const u = (p.u + flow * (0.6 + 0.8 * p.s)) % 1; r = armR(u) + p.jr; a = armA(p.arm, r) + p.ja * (1 - 0.45 * u); fade = Math.min(1, u * 14, (1 - u) * 18); }   // drifts out along its arm, fading in and out at the ends
-        else if (p.k === 1) a += spin * (1.4 - p.r * 4);                                                     // the middle turns on itself
-        const q = spot(r, a, rot, grow), x = cam ? cam.ax + (cx - cx0) + (q[0] - cam.fx) * cam.z : cx + q[0] * zoom, y = cam ? cam.ay + (cy - cy0) + (q[1] - cam.fy) * cam.z : cy + q[1] * zoom + sink;
-        if (x < -6 || y < -6 || x > W + 6 || y > H + 6) continue;
-        const tw = reduce ? 1 : 0.72 + 0.28 * Math.sin(now * 0.0011 * (0.5 + p.s) + p.s * 40);
-        const al = e * away * (cam && x > cam.ax * 1.9 ? 1 - 0.7 * cam.k : 1) * fade * tw * (p.acc || p.big ? 0.95 : p.k === 2 ? 0.12 + 0.3 * p.s : 0.26 + 0.8 * p.s * (1.3 - 0.5 * Math.min(1, r)));
-        const d = (p.acc ? 2.6 : p.big ? 2.8 : p.k === 2 ? 0.9 + p.s * 1.1 : 0.9 + p.s * p.s * 2.1) * (cam ? 1 + (cam.z - 1) * 0.3 : 1 + g * 1.2);
-        ctx.globalAlpha = al; ctx.fillStyle = p.acc ? "#ccff3d" : "#f4f3ef";
-        if (d > 1.7) { ctx.beginPath(); ctx.arc(x, y, d / 2, 0, TAU); ctx.fill(); } else ctx.fillRect(x - d / 2, y - d / 2, d, d);
-        if (p.big) { const n = 5 + 4 * tw; ctx.globalAlpha = al * 0.55; ctx.fillRect(x - n, y - 0.5, n * 2, 1); ctx.fillRect(x - 0.5, y - n, 1, n * 2); }
-      }
-      ctx.globalAlpha = 1;
-      for (const p of pins) { const k = reduce ? 0 : now * 0.0004 + p.m[0] * 9;
-        const lx = cam ? cam.ax + (p.x - cx0 - cam.fx) * cam.z : cx0 + (p.x - cx0) * zoom, ly = cam ? cam.ay + (p.y - cy0 - cam.fy) * cam.z : cy0 + (p.y - cy0) * zoom + sink;
-        const x = lx + Math.sin(k) * 4 + ox * 18 * dk + (1 - e) * (cx0 - p.x) * 0.5, y = ly + Math.cos(k * 0.8) * 4 + oy * 12 * dk + (1 - e) * (cy0 - p.y) * 0.5;
-        p.l.style.opacity = cam ? e * (p === cam.pin ? 1 : 1 - smooth(0.45, 0.95, cam.k)) : g > 0 ? e * (1 - smooth(0.2, 0.6, g)) : e;
-        if (cam) p.l.style.pointerEvents = cam.k > 0.5 && p !== cam.pin ? "none" : "";
-        p.l.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)" + (p.flip ? " translateX(-100%)" : ""); }
-    };
-    const loop = (now) => { raf = 0; draw(now); if (vis && !document.hidden && !reduce) raf = requestAnimationFrame(loop); };
-    const sync = () => { const on = vis && !document.hidden; if (on && !born) born = performance.now(); if (on && !raf && !reduce) raf = requestAnimationFrame(loop); if (on && reduce) draw(0); };
-    new IntersectionObserver(([en]) => { vis = en.isIntersecting; sync(); }, { threshold: 0.05 }).observe(gal);
-    document.addEventListener("visibilitychange", sync);
-    addEventListener("resize", () => { size(); if (reduce) draw(0); });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { place(); if (reduce) draw(0); });   // names are measured, so measure again once the typeface is in
-    gal.addEventListener("pointermove", (ev) => { if (ev.pointerType === "touch") return; const r = gal.getBoundingClientRect(); mx = (ev.clientX - r.left) / r.width - 0.5; my = (ev.clientY - r.top) / r.height - 0.5; }, { passive: true });
-    size(); draw(0);
-  }
 
   /* ---------------- projects ---------------- */
   // the ground colour blends from one project to the next instead of cutting
   const projWrap = document.querySelector(".projects");
   if (projWrap) {
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && !projWrap.classList.contains("stage")) projWrap.style.backgroundColor = getComputedStyle(e.target).getPropertyValue("--tint").trim(); }), { rootMargin: "-50% 0px -50% 0px" });
-    projWrap.querySelectorAll(".proj").forEach((p) => io.observe(p));
-    // PC: the eight projects share one stage. A list of names on the left; the picked project fills the right. (Phones keep the stacked panels.)
+    // PC (1100px and up): a project opens as a window. Narrower: a full-screen sheet.
     const mqStage = matchMedia("(min-width: 1100px)");
-    // MOSAIC preview (?os): no galaxy. The eight projects are a mosaic of tiles; some show a picture with the name on a solid band, some spell the name in huge letters with the project's picture inside them. A tile opens one window with the rest.
-    if (/[?&]os/.test(location.search) && document.querySelector(".galaxy")) {
+    // MOSAIC: the eight projects are a mosaic of tiles; some show a picture with the name on a solid band, some spell the name in huge letters with the project's picture inside them. A tile opens one window with the rest.
+    if (document.querySelector(".galaxy")) {
       const gal = document.querySelector(".galaxy"), projs = [...projWrap.querySelectorAll(".proj")];
       const IMG = { sk: "sk-sky", ar: "ui-autorules", tr: "ui-teamreports", da: "ui-domainaccess", wow: "ui-quickbuffs", it: "ui-wecandoit", web: "web-fotofranco", casa: "casa-exterior" }, LETTERS = { sk: 1, wow: 1, web: 1, casa: 1 };
       const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt) n.textContent = txt; return n; };
@@ -365,108 +232,7 @@ void main(){
       document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest('a[href^="#p-"]'); if (!a) return; const w = wins.find((q) => "#" + q.id === a.getAttribute("href")); if (w) { e.preventDefault(); open(w, a); } });
       const refit = () => fits.forEach(fitName); refit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit); addEventListener("resize", refit);
       mqStage.addEventListener("change", () => location.reload());
-    } else
-    // RIDE preview (?ride, PC): no separate projects section. Scrolling flies the camera from star to star; at each stop that project opens beside its star.
-    if (/[?&]ride/.test(location.search) && mqStage.matches && !reduce && galGeo && document.querySelector(".galaxy")) {
-      const gal = document.querySelector(".galaxy"), head = gal.querySelector(".galaxy-head"), projs = [...projWrap.querySelectorAll(".proj")], N = projs.length, LEAD = 0.6, HOLD = 0.6;
-      const track = document.createElement("div"); track.className = "ride-track"; gal.before(track); track.append(gal); gal.append(projWrap); projWrap.classList.add("stage", "ride"); projWrap.style.backgroundColor = "";
-      track.style.height = "calc(100svh + " + ((N + LEAD) * 62).toFixed(0) + "vh)";
-      const THIRD = { "p-ar": "Price", "p-tr": "Price", "p-da": "Price", "p-wow": "Price", "p-web": "For", "p-casa": "Made in" };
-      projs.forEach((p, i) => { p.querySelectorAll("[data-reveal]").forEach((f) => { f.style.clipPath = ""; }); p.querySelectorAll(".proj-text").forEach((t) => { t.style.opacity = ""; t.style.transform = ""; });
-        // status panel: the facts the page already states, set like an instrument read-out
-        const kind = p.querySelector(".kind"), parts = kind.textContent.split("·").map((x) => x.trim()), panel = document.createElement("dl"); panel.className = "ride-status"; panel.dataset.ui = "";
-        [["No.", String(i + 1).padStart(2, "0") + " / " + String(N).padStart(2, "0")], ["Type", parts[0]], [THIRD[p.id] || "Status", (parts.slice(1).join(" · ") || "Live").replace(/^For l/, "L")]].forEach(([k, v]) => { const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; panel.append(dt, dd); });
-        kind.after(panel); kind.hidden = true; });
-      const hex = (h) => [1, 3, 5].map((n) => parseInt(h.slice(n, n + 2), 16)), tints = projs.map((p) => hex(getComputedStyle(p).getPropertyValue("--tint").trim()));
-      const pinOf = (i) => { const G = galGeo(); return G.pins.find((q) => q.l.getAttribute("href") === "#" + projs[i].id); };
-      let uT = 0, u = 0, at = 0, first = true;
-      const read = () => { const r = track.getBoundingClientRect(), span = r.height - innerHeight; uT = span > 0 ? clamp01(-r.top / span) * (N + LEAD) : 0; };
-      const stop = (i) => { const G = galGeo(), p = pinOf(i); return { fx: p ? p.x - G.cx0 : 0, fy: p ? p.y - G.cy0 : 0, z: 2.3, ax: G.W * 0.17, ay: G.H * 0.5, k: 1 }; };
-      const mix = (a, b, t) => ({ fx: a.fx + (b.fx - a.fx) * t, fy: a.fy + (b.fy - a.fy) * t, z: a.z + (b.z - a.z) * t, ax: a.ax + (b.ax - a.ax) * t, ay: a.ay + (b.ay - a.ay) * t, k: a.k + (b.k - a.k) * t });
-      // the scroll says where the camera should be; the camera glides after it (about half a second), holds on each star for most of a step and travels in the rest
-      rideTick = (now) => { read(); const dt = Math.min(64, now - at); at = now; if (first || Math.abs(uT - u) > 2.5) { u = uT; first = false; } else u += (uT - u) * (1 - Math.exp(-dt / 300));
-        const G = galGeo(), wide = { fx: 0, fy: 0, z: 1, ax: G.cx0, ay: G.cy0, k: 0 }; let c, show = -1, w = 0, from = -1, to = 0, t = 0;
-        if (u < LEAD) { t = smooth(0.3, 1, u / LEAD); c = mix(wide, stop(0), t); to = 0; }
-        else { const sgm = u - LEAD, i = Math.min(N - 1, Math.floor(sgm)), f = i === N - 1 ? 0 : sgm - i; from = i; to = Math.min(N - 1, i + 1); t = smooth(HOLD, 1, f); c = t > 0 ? mix(stop(i), stop(to), t) : stop(i); if (t > 0) { c.z -= Math.sin(t * Math.PI) * 0.7; c.k = 1 - Math.sin(t * Math.PI) * 0.6; } }   // pulls back a little while travelling, so you see where you are going
-        if (from < 0) { show = 0; w = smooth(0.7, 1, t); } else if (t < 0.5) { show = from; w = 1 - smooth(0, 0.35, t); } else { show = to; w = smooth(0.65, 1, t); }
-        c.pin = pinOf(show); cam = c; G.pins.forEach((q) => q.l.classList.toggle("focus", q === c.pin && c.k > 0.6));
-        projs.forEach((p, j) => { const on = j === show && w > 0.01; p.classList.toggle("on", on); if (on) { if (p._fitH !== G.H) { p._fitH = G.H; p.style.scale = Math.min(1, (G.H - 40) / p.offsetHeight).toFixed(3); } p.style.opacity = w.toFixed(3); p.style.translate = "0 calc(-50% + " + ((1 - w) * 28).toFixed(1) + "px)"; } });
-        head.style.opacity = (1 - c.k * 1.6).toFixed(3); head.style.visibility = c.k > 0.62 ? "hidden" : "";
-        const tn = tints[show], n = [28, 28, 28], kk = c.k * w; gal.style.backgroundColor = "rgb(" + n.map((v, j) => Math.round(v + (tn[j] - v) * kk)).join(" ") + ")"; };
-      const jump = (id) => { const i = projs.findIndex((p) => p.id === id); if (i < 0) return false; const r = track.getBoundingClientRect(), span = r.height - innerHeight; scrollTo({ top: scrollY + r.top + span * (LEAD + i + 0.2) / (N + LEAD), behavior: "smooth" }); return true; };
-      document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest('a[href^="#p-"]'); if (a && jump(a.getAttribute("href").slice(1))) e.preventDefault(); });
-      mqStage.addEventListener("change", () => location.reload());
-    } else
-    if (/[?&]stage/.test(location.search)) {
-      const projs = [...projWrap.querySelectorAll(".proj")], list = document.createElement("div");
-      list.className = "stage-list"; list.setAttribute("role", "group"); list.setAttribute("aria-label", "Projects");
-      const tabs = projs.map((p) => { const h = p.querySelector("h3"), name = h.textContent.trim() || h.querySelector("img").alt, b = document.createElement("button");
-        b.type = "button"; b.className = "stage-tab"; b.id = "t-" + p.id; b.setAttribute("aria-controls", p.id); b.setAttribute("aria-label", name);
-        const n = document.createElement("b"), k = document.createElement("small"); n.textContent = name; k.textContent = p.querySelector(".kind").textContent.split("·")[0].trim(); b.append(n, k); b.dataset.name = name; list.append(b); return b; });
-      let cur = 0, dec = 0, on = false, hov = 0;
-      const tintOf = (i) => getComputedStyle(projs[i]).getPropertyValue("--tint").trim();
-      const galEl = document.querySelector(".galaxy"), hex = (h) => [1, 3, 5].map((n) => parseInt(h.slice(n, n + 2), 16));
-      // no line between the galaxy and the stage: while both are on screen they share one ground colour, which slides from the galaxy's night to the picked project's colour as you scroll
-      const ground = () => { const t = hex(tintOf(cur)), n = [28, 28, 28], k = dataG > 0 && dataG < 1 ? smooth(0.1, 0.9, dataG) : 1, c = "rgb(" + n.map((v, i) => Math.round(v + (t[i] - v) * k)).join(" ") + ")";
-        projWrap.style.backgroundColor = c; if (galEl) galEl.style.backgroundColor = on && dataG > 0 && dataG < 1 ? c : ""; };
-      // galaxy to stage: the list and the picked project rise into place as the galaxy flies past. Tied to the scroll, so it runs both ways and never plays on its own.
-      const arrive = () => { const g = dataG, live = on && g > 0 && g < 1; projWrap.classList.toggle("building", live); if (galEl) galEl.classList.toggle("building", live); if (live) projWrap.style.setProperty("--in", smooth(0.3, 0.9, g).toFixed(3)); };
-      // the scroll sets where the fly-in should be; the picture glides after it (about half a second to catch up), so a wheel click or a fast flick still reads as one slow, flowing move
-      let gT = 0, gRaf = 0, gAt = 0, gFirst = true;
-      const glide = (now) => { gRaf = 0; const dt = Math.min(64, now - gAt); gAt = now; dataG += (gT - dataG) * (1 - Math.exp(-dt / 260)); if (Math.abs(gT - dataG) < 0.0015) dataG = gT;
-        ground(); arrive(); if (dataG !== gT) gRaf = requestAnimationFrame(glide); };
-      const onScroll = () => { const gal = galEl; if (!gal || !on || reduce) { dataG = gT = 0; if (gal) gal.style.backgroundColor = ""; arrive(); return; }
-        const r = gal.getBoundingClientRect(); gT = clamp01(-r.top / r.height); if (gT > 0.995) gT = 1;
-        if (gFirst || Math.abs(gT - dataG) > 0.6) { gFirst = false; dataG = gT; ground(); arrive(); return; }                       // on load, or after a jump of most of a screen, there is nothing to glide from
-        if (!gRaf) { gAt = performance.now(); gRaf = requestAnimationFrame(glide); } };
-      // between projects: the picture breaks into zeros and ones (200 ms), the project changes underneath, and the digits clear from left to right (700 ms) to show the new one
-      const cover = document.createElement("canvas"), cctx = cover.getContext("2d"); cover.className = "stage-cover"; cover.setAttribute("aria-hidden", "true");
-      let craf = 0, cT = 0, cPhase = 0, cFrom = 0, cW = 0, cH = 0, cSeed = 0, cThen = null;
-      const coverFit = (a, b) => { const w = projWrap.getBoundingClientRect(); let l = 1e9, t = 1e9, r2 = 0, bt = 0;
-        [a, b].forEach((p) => p.querySelectorAll(".proj-media, .proj-strip").forEach((m) => { const q = m.getBoundingClientRect(); if (!q.width) return; l = Math.min(l, q.left); t = Math.min(t, q.top); r2 = Math.max(r2, q.right); bt = Math.max(bt, q.bottom); }));
-        cW = Math.ceil(r2 - l) + 16; cH = Math.ceil(bt - t) + 16; const d = Math.min(devicePixelRatio || 1, 2); cover.width = cW * d; cover.height = cH * d;
-        cover.style.cssText = "left:" + (l - w.left - 8).toFixed(0) + "px;top:" + (t - w.top - 8).toFixed(0) + "px;width:" + cW + "px;height:" + cH + "px"; cctx.setTransform(d, 0, 0, d, 0, 0); };
-      const coverDraw = (now) => { craf = 0; const dur = cPhase === 1 ? 200 : 700, k = clamp01((now - cT) / dur), cw = 14, ch = 20, bg = getComputedStyle(projWrap).backgroundColor;
-        const lvl = cPhase === 1 ? cFrom + (1 - cFrom) * k : (1 - k) * (1 - k);                  // how much is covered: fills fast, clears with an ease-out
-        cctx.clearRect(0, 0, cW, cH);
-        for (let ix = 0; ix * cw < cW; ix++) for (let iy = 0; iy * ch < cH; iy++) {
-          const h = hsh(ix, iy, cSeed), th = cPhase === 1 ? h : 0.3 * h + 0.7 * (1 - ix * cw / cW);    // clearing runs left to right, with a ragged edge
-          if (cPhase === 1 ? th > lvl : th > lvl * 1.02) continue;
-          cctx.globalAlpha = 1; cctx.fillStyle = bg; cctx.fillRect(ix * cw, iy * ch, cw + 0.5, ch + 0.5);
-          cctx.globalAlpha = 0.25 + 0.6 * hsh(ix, iy, cSeed + 1); cctx.drawImage(digit(hsh(ix, iy, cSeed + 2 + Math.floor(now / 70)) > 0.5, hsh(ix, iy, cSeed + 3) < 0.08), ix * cw + 2, iy * ch + 2.5, 10, 15); }
-        if (k < 1) { craf = requestAnimationFrame(coverDraw); return; }
-        if (cPhase === 1) { const then = cThen; cThen = null; then(); cPhase = 2; cT = now; cSeed += 7; craf = requestAnimationFrame(coverDraw); }
-        else { cPhase = 0; cover.remove(); } };
-      // the picked name is typed out of zeros and ones: 700 ms, once per pick, so the switch reads as the machine fetching it
-      const decode = (el, name) => { cancelAnimationFrame(dec); if (reduce) { el.textContent = name; return; } const t0 = performance.now();
-        const step = (now) => { const k = clamp01((now - t0) / 700), n = Math.floor(k * name.length); let t = name.slice(0, n); for (let i = n; i < name.length; i++) t += name[i] === " " ? " " : Math.random() < 0.5 ? "0" : "1"; el.textContent = t; if (k < 1) dec = requestAnimationFrame(step); };
-        dec = requestAnimationFrame(step); };
-      const show = (i) => { projs.forEach((p, j) => p.classList.toggle("on", j === i)); ground();
-        projs[i].querySelectorAll("[data-reveal]").forEach((f) => { f.style.clipPath = ""; }); projs[i].querySelectorAll(".proj-text").forEach((t) => { t.style.opacity = ""; t.style.transform = ""; }); };
-      const pick = (i, focus, quiet) => { if (i === cur && (cThen || projs[i].classList.contains("on"))) { if (focus) tabs[i].focus(); return; }
-        const was = projs.findIndex((p) => p.classList.contains("on"));
-        tabs[cur].firstChild.textContent = tabs[cur].dataset.name; cur = i;
-        tabs.forEach((t, j) => t.setAttribute("aria-pressed", j === i ? "true" : "false"));
-        if (quiet || reduce || was < 0) show(i);
-        else { coverFit(projs[was], projs[i]); if (!cover.isConnected) projWrap.append(cover);
-          cFrom = cPhase === 2 ? clamp01(1 - (performance.now() - cT) / 700) * 0.6 : cPhase === 1 ? cFrom : 0; if (cPhase !== 1) { cPhase = 1; cT = performance.now(); }
-          cThen = () => show(cur); if (!craf) craf = requestAnimationFrame(coverDraw); }
-        if (!quiet) decode(tabs[i].firstChild, tabs[i].dataset.name); if (focus) tabs[i].focus(); };
-      tabs.forEach((b, i) => {
-        b.addEventListener("click", () => pick(i));
-        b.addEventListener("pointerenter", (e) => { if (e.pointerType !== "mouse") return; clearTimeout(hov); hov = setTimeout(() => pick(i), 90); });   // a short pause, so crossing the list does not flicker through every project
-        b.addEventListener("pointerleave", () => clearTimeout(hov));
-        b.addEventListener("keydown", (e) => { const k = e.key, to = k === "ArrowDown" ? (i + 1) % tabs.length : k === "ArrowUp" ? (i + tabs.length - 1) % tabs.length : k === "Home" ? 0 : k === "End" ? tabs.length - 1 : -1; if (to >= 0) { e.preventDefault(); pick(to, true); } });
-      });
-      const set = () => { const want = mqStage.matches; if (want === on) return; on = want; projWrap.classList.toggle("stage", on);
-        if (on) { projWrap.prepend(list); pick(cur, false, true); }
-        else { list.remove(); cover.remove(); cancelAnimationFrame(craf); craf = 0; cPhase = 0; cThen = null; projWrap.classList.remove("building"); projs.forEach((p) => p.classList.remove("on")); }
-        onScroll(); };
-      set(); mqStage.addEventListener("change", set);
-      addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onScroll);
-      const go = (id, smoothly) => { const i = projs.findIndex((p) => p.id === id); if (i < 0 || !on) return false; pick(i); projWrap.scrollIntoView({ behavior: smoothly && !reduce ? "smooth" : "auto", block: "start" }); return true; };
-      document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest('a[href^="#p-"]'); if (a && go(a.getAttribute("href").slice(1), true)) e.preventDefault(); });
-      if (location.hash.indexOf("#p-") === 0) go(location.hash.slice(1), false);
+      if (location.hash.indexOf("#p-") === 0) { const w = wins.find((q) => "#" + q.id === location.hash); if (w) open(w); }
     }
   }
   // Domain Access: made-up sign-ups arrive one by one; the lists decide and a stamp lands
@@ -559,7 +325,7 @@ void main(){
       let tick = 0;
       const paint = () => {
         tick = 0; const vh = innerHeight;
-        if (projWrap && (projWrap.classList.contains("stage") || projWrap.classList.contains("os"))) return;   // on the stage nothing is tied to the scroll
+        if (projWrap && projWrap.classList.contains("os")) return;   // inside a window nothing is tied to the scroll
         morphs.forEach(({ fig, text }) => {
           const pr = fig.parentElement.getBoundingClientRect();
           if (pr.bottom < 0 || pr.top > vh) { fig.style.clipPath = "none"; if (text) { text.style.opacity = ""; text.style.transform = "none"; } return; }   // off screen: rest open, so print and full-page captures are whole
