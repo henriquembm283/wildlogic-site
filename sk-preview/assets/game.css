@@ -17,19 +17,23 @@ html { background: #120c1e; }
 .chapters .join:hover { color: var(--paper); }
 
 /* stage: one big painting behind, the picked thing named in front, a row of small pictures to pick from */
-.stage { --cw: var(--acc); position: relative; isolation: isolate; overflow: hidden; min-height: calc(100svh - 54px); background: #120c1e; color: var(--paper); padding: var(--gap) var(--m) var(--m); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: var(--m); row-gap: 28px; scroll-margin-top: 54px; }
+.stage { --cw: var(--acc); position: relative; isolation: isolate; overflow: hidden; height: calc(100svh - 54px); min-height: 640px; background: #120c1e; color: var(--paper); padding: calc(var(--m) * 2) var(--m) var(--m); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: var(--m); row-gap: 20px; scroll-margin-top: 54px; }
 .stage-bd { position: absolute; inset: 0; z-index: -2; }
 .stage-bd img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; scale: 1.06; transition: opacity 700ms var(--out), scale 1800ms var(--out); }
 .stage-bd img.on { opacity: 1; scale: 1; }
-.stage::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgb(18 12 30 / .38); pointer-events: none; }
-.stage-head { grid-column: 1 / span 7; display: grid; gap: 14px; align-content: start; }
+.stage::after, .gk-hero::after, .gk-story::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, var(--from, transparent) 0, transparent 16%, transparent 80%, var(--to, transparent) 100%), rgb(18 12 30 / .38); }   /* taste-skill-ignore: Henrique asked for the sections to blend into each other */
+.gk-hero { --to: #111; } #heroes { --from: #1c1c1c; --to: #120c1e; } .gk-story { --from: #120c1e; --to: #120c1e; } #lands { --from: #120c1e; --to: #1c1c1c; }
+.stage-head { grid-column: 1 / span 7; display: grid; gap: 10px; align-content: start; }
 .stage-head h2 { font-size: clamp(2rem, 1.3rem + 2.5vw, 3.5rem); line-height: .96; }
-.stage-info { grid-column: 1 / span 5; align-self: end; background: rgb(18 12 30 / .92); padding: clamp(20px, 2.2vw, 32px); display: grid; gap: 10px; }
+.stage-info { grid-column: 1 / span 6; align-self: end; background: rgb(18 12 30 / .9); padding: clamp(18px, 1.8vw, 28px); display: grid; gap: 8px; }
+/* every line keeps its room whatever the land, so nothing below ever moves */
+.stage-say { min-height: 2.6em; } .stage-aff { min-height: 3.4em; align-content: start; } .stage-why { min-height: 3em; }
 .stage-no { display: flex; align-items: center; gap: 10px; font-size: var(--step-small); font-weight: 500; }
 .stage-no::before { content: ""; width: 10px; height: 10px; background: var(--cw); transition: background-color 300ms linear; }
-.stage-name { font-size: clamp(2.5rem, 1rem + 4.6vw, 5.25rem); font-weight: 600; letter-spacing: -0.04em; line-height: .92; text-wrap: balance; }
+.stage-name { font-size: clamp(2rem, 1rem + 2.9vw, 4rem); font-weight: 600; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; }
 .stage-say { font-size: var(--step-lead); line-height: 1.3; font-weight: 500; text-wrap: pretty; }
-.stage-aff { display: grid; gap: 4px; margin-top: 6px; font-weight: 500; }
+.stage-aff { display: grid; gap: 4px; font-weight: 500; }
 .stage-aff span { display: flex; align-items: center; gap: 10px; }
 .stage-aff span::before { content: ""; flex: none; width: 10px; height: 10px; background: var(--cw); }
 .stage-aff .s::before { background: var(--cs); }
@@ -50,32 +54,42 @@ html { background: #120c1e; }
 .stage-picks button:active { scale: .97; }
 
 /* the band: the picked hero stands on the right */
-.stage.cast { padding-top: var(--m); }
-.stage.cast .stage-head { padding-top: calc(var(--gap) - var(--m)); }
 .stage.cast .stage-head, .stage.cast .stage-info { grid-column: 1 / span 6; }
 .stage.cast .stage-picks { grid-column: 1 / span 6; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .stage.cast .stage-picks img { aspect-ratio: 3 / 4; object-fit: contain; padding: 8px 4px 0; }   /* the whole hero, never a crop */
-.stage-fig { grid-column: 8 / -1; grid-row: 1 / -1; margin: 0; align-self: end; justify-self: center; height: min(calc(100svh - 54px - var(--m) * 3), 860px); display: flex; align-items: end; }
+.stage-fig { grid-column: 8 / -1; grid-row: 1 / -1; margin: 0; align-self: end; justify-self: center; height: min(calc(100svh - 54px - var(--m) * 3), 860px); max-height: 100%; display: flex; align-items: end; }
 .stage-fig img { height: 100%; width: auto; max-width: 100%; object-fit: contain; object-position: 50% 100%; transition: opacity 260ms var(--out), transform 420ms var(--out); }
 .stage-fig.swap img { opacity: 0; transform: translateY(16px); transition-duration: 120ms; }
 
 @media (max-width: 899px) {
   .gk-top { min-height: 56px; } .gk-top span { gap: 18px; }
   .chapters .brand, .chapters .join { display: none; }
-  .stage { min-height: 0; grid-template-rows: none; row-gap: 20px; padding-top: var(--gap); }
+  .stage { height: auto; min-height: 0; grid-template-rows: none; row-gap: 16px; padding-top: calc(var(--m) * 2); }
+  #lands .stage-head p { display: none; }
   .stage-head, .stage-info, .stage.cast .stage-head, .stage.cast .stage-info { grid-column: 1 / -1; }
-  .stage-info { order: 3; min-height: 15.5rem; align-content: start; }
-  .stage-picks { margin-top: 34vw; }
+  .stage-info { order: 3; align-content: start; background: rgb(18 12 30 / .8); }
+  .stage-name { white-space: normal; font-size: clamp(1.75rem, 8.4vw, 3rem); }
+  #lands .stage-say { min-height: 3.9em; } #lands .stage-why { min-height: 4.5em; }
+  #lands .stage-name { white-space: nowrap; font-size: min(8.4vw, 3rem); letter-spacing: -0.05em; }
   .stage-picks, .stage.cast .stage-picks { grid-column: 1 / -1; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
   .stage-picks img { aspect-ratio: 1; }
   .stage.cast .stage-picks img { aspect-ratio: 3 / 4; }
   .stage-picks span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
-  .stage.cast .stage-info { min-height: 11rem; }
-  .stage.cast .stage-picks { margin-top: 0; }
-  .stage-fig { grid-column: 1 / -1; grid-row: auto; height: 52vh; margin: 0; }
+  /* phone: the hero stands on the left, their name beside them, the five to pick from underneath: all on one screen */
+  .stage.cast .stage-head p { display: none; }
+  .stage-fig { grid-column: 1 / span 5; grid-row: 2; height: min(46svh, 320px); margin: 0; justify-self: start; }
+  .stage.cast .stage-info { grid-column: 6 / -1; grid-row: 2; align-self: end; padding: 14px; }
+  .stage.cast .stage-say { font-size: 1rem; min-height: 6.5em; }
+  .stage.cast .stage-picks { grid-row: 3; }
   .stage.cast .stage-picks span { position: static; width: auto; height: auto; clip-path: none; padding: 6px 6px 8px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .stage-bd img, .stage-fig img, .stage-picks img, .stage-picks button::after { transition: none; scale: 1; }
   .stage-info.swap > * { animation: none; }
 }
+
+/* a game site stays dark from top to bottom */
+.gk.on-ink .thumbs a[aria-current]::after { outline-color: var(--acc); }
+.foot { background: #1c1c1c; color: var(--muted-on-ink); }
+.foot a { color: var(--paper); }
+@media (min-width: 900px) and (max-height: 800px) { .stage-picks:not(.stage.cast *) img { aspect-ratio: 16 / 8; } .stage-head h2 { font-size: 2.25rem; } }
