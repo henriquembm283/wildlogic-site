@@ -50,11 +50,13 @@ html { background: #120c1e; }
 .stage-picks button:active { scale: .97; }
 
 /* the band: the picked hero stands on the right */
+.stage.cast { padding-top: var(--m); }
+.stage.cast .stage-head { padding-top: calc(var(--gap) - var(--m)); }
 .stage.cast .stage-head, .stage.cast .stage-info { grid-column: 1 / span 6; }
 .stage.cast .stage-picks { grid-column: 1 / span 6; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.stage.cast .stage-picks img { aspect-ratio: 1; object-position: 50% 6%; }
-.stage-fig { grid-column: 8 / -1; grid-row: 1 / -1; margin: 0 0 calc(var(--m) * -1); align-self: end; justify-self: center; height: min(calc(100svh - 54px - var(--gap)), 860px); display: flex; align-items: end; }
-.stage-fig img { height: 100%; width: auto; max-width: none; transition: opacity 260ms var(--out), transform 420ms var(--out); }
+.stage.cast .stage-picks img { aspect-ratio: 3 / 4; object-fit: contain; padding: 8px 4px 0; }   /* the whole hero, never a crop */
+.stage-fig { grid-column: 8 / -1; grid-row: 1 / -1; margin: 0; align-self: end; justify-self: center; height: min(calc(100svh - 54px - var(--m) * 3), 860px); display: flex; align-items: end; }
+.stage-fig img { height: 100%; width: auto; max-width: 100%; object-fit: contain; object-position: 50% 100%; transition: opacity 260ms var(--out), transform 420ms var(--out); }
 .stage-fig.swap img { opacity: 0; transform: translateY(16px); transition-duration: 120ms; }
 
 @media (max-width: 899px) {
@@ -66,6 +68,7 @@ html { background: #120c1e; }
   .stage-picks { margin-top: 34vw; }
   .stage-picks, .stage.cast .stage-picks { grid-column: 1 / -1; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
   .stage-picks img { aspect-ratio: 1; }
+  .stage.cast .stage-picks img { aspect-ratio: 3 / 4; }
   .stage-picks span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
   .stage.cast .stage-info { min-height: 11rem; }
   .stage.cast .stage-picks { margin-top: 0; }
