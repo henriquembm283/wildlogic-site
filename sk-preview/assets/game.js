@@ -4,12 +4,23 @@
   document.querySelectorAll("[data-stage]").forEach((root) => {
     const layers = [...root.querySelectorAll(".stage-bd img")], picks = [...root.querySelectorAll(".stage-picks button")];
     const info = root.querySelector(".stage-info"), fields = [...root.querySelectorAll("[data-f]")], figBox = root.querySelector(".stage-fig"), fig = figBox && figBox.querySelector("img");
-    let top = 0, cur = picks.find((b) => b.getAttribute("aria-pressed") === "true"), wait = 0;
+    let top = 0, cur = picks.find((b) => b.getAttribute("aria-pressed") === "true"), wait = 0, near = false;
+    // the moving painting: a short silent loop laid over the still one, only for picks that have it
+    const vid = root.querySelector(".stage-vid");
+    const wide = () => root.clientWidth / root.clientHeight >= 1.35; // the hero is painted into the loop on the right; narrow screens would crop them out
+    const move = (b) => {
+      if (!vid) return; vid.classList.remove("on"); root.classList.remove("live");
+      const src = b && b.dataset.vid; if (!src || reduce || !near || (b.dataset.fig && !wide())) { vid.pause(); return; }
+      const ready = () => { if (cur !== b || vid.getAttribute("src") !== src) return; vid.classList.add("on"); if (b.dataset.fig) root.classList.add("live"); };
+      if (vid.getAttribute("src") !== src) { vid.src = src; vid.addEventListener("playing", ready, { once: true }); } else ready();
+      vid.play().catch(() => {});
+    };
     const show = (b) => {
       if (b === cur) return; cur = b;
       picks.forEach((p) => p.setAttribute("aria-pressed", p === b ? "true" : "false"));
       fields.forEach((f) => { f.textContent = b.dataset[f.dataset.f] || ""; });
       root.style.setProperty("--cw", b.dataset.cw || ""); root.style.setProperty("--cs", b.dataset.cs || "transparent");
+      move(b);
       if (info && !reduce) { info.classList.remove("swap"); void info.offsetWidth; info.classList.add("swap"); }
       // the painting behind: load it into the hidden layer, then cross-fade
       const next = layers[1 - top], pic = new Image(); pic.src = b.dataset.bg;
@@ -35,5 +46,7 @@
     });
     // fetch the other paintings once the stage is near, so the first hover is instant
     new IntersectionObserver((es, io) => { if (!es[0].isIntersecting) return; io.disconnect(); picks.forEach((b) => { new Image().src = b.dataset.bg; if (b.dataset.fig) new Image().src = b.dataset.fig; }); }, { rootMargin: "600px" }).observe(root);
+    // the loop only runs while its stage is on screen
+    if (vid) new IntersectionObserver((es) => { near = es[0].isIntersecting; near ? move(cur) : vid.pause(); }, { threshold: 0.25 }).observe(root);
   });
 })();
