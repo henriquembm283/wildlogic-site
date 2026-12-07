@@ -23,7 +23,10 @@ html { background: #120c1e; }
 .stage-bd img.on { opacity: 1; scale: 1; }
 .stage-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 600ms var(--out); }
 .stage-vid.on { opacity: 1; }
-.stage.live .stage-fig img { opacity: 0; transition-duration: 600ms; }
+.stage-fig { position: relative; }
+.fig-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; opacity: 0; pointer-events: none; }
+.stage-fig.live .fig-vid { opacity: 1; }
+.stage-fig.live img { opacity: 0; transition: none; }
 .stage::after, .gk-hero::after, .gk-story::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: linear-gradient(to bottom, var(--from, transparent) 0, transparent 16%, transparent 80%, var(--to, transparent) 100%), rgb(18 12 30 / .38); }   /* taste-skill-ignore: Henrique asked for the sections to blend into each other */
 .gk-hero { --to: #111; } #heroes { --from: #1c1c1c; --to: #120c1e; } .gk-story { --from: #120c1e; --to: #120c1e; } #lands { --from: #120c1e; --to: #1c1c1c; }
