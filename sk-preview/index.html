@@ -18,7 +18,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/bricolage-grotesque-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css">
-<link rel="stylesheet" href="assets/game.css">
+<link rel="stylesheet" href="assets/game.css?v=5">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -62,9 +62,9 @@
     <p class="stage-no" data-f="no">Fire</p>
     <p class="stage-say" data-f="say">The apprentice who survived. Brave, cheerful, and talks too much.</p>
   </div>
-  <figure class="stage-fig"><img src="assets/img/sk/hero-ember.webp" width="871" height="1500" alt="Ember, painted portrait" loading="lazy"><video class="fig-vid" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video></figure>
+  <figure class="stage-fig"><img src="assets/img/sk/hero-ember.webp" width="871" height="1500" alt="Ember, painted portrait" loading="lazy"><video class="fig-vid" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video><canvas class="fig-fx" width="120" height="180" aria-hidden="true"></canvas></figure>
   <ul data-in class="stage-picks">
-    <li><button type="button" aria-pressed="true" aria-label="Ember, Fire" data-bg="assets/img/sk/bg-greenhollow.webp" data-fig="assets/img/sk/hero-ember.webp" data-figvid="assets/vid/hero-ember.webm?v=3" data-figw="871" data-alt="Ember, painted portrait" data-no="Fire" data-name="Ember" data-say="The apprentice who survived. Brave, cheerful, and talks too much." data-cw="#ff6b3d"><img src="assets/img/sk/hero-ember.webp" width="518" height="900" alt="" loading="lazy"><span>Ember</span></button></li>
+    <li><button type="button" aria-pressed="true" aria-label="Ember, Fire" data-bg="assets/img/sk/bg-greenhollow.webp" data-fig="assets/img/sk/hero-ember.webp" data-figvid="assets/vid/hero-ember.webm?v=3" data-flame="assets/vid/hero-ember.flame.json" data-figw="871" data-alt="Ember, painted portrait" data-no="Fire" data-name="Ember" data-say="The apprentice who survived. Brave, cheerful, and talks too much." data-cw="#ff6b3d"><img src="assets/img/sk/hero-ember.webp" width="518" height="900" alt="" loading="lazy"><span>Ember</span></button></li>
     <li><button type="button" aria-pressed="false" aria-label="Ignis, Fire" data-bg="assets/img/sk/bg-cinder-throne.webp" data-fig="assets/img/sk/hero-ignis.webp" data-figw="554" data-alt="Ignis, painted portrait" data-no="Fire" data-name="Ignis" data-say="Furious at everything. Complains about every job, then does it perfectly." data-cw="#ff6b3d"><img src="assets/img/sk/hero-ignis.webp" width="554" height="900" alt="" loading="lazy"><span>Ignis</span></button></li>
     <li><button type="button" aria-pressed="false" aria-label="Ysolde, Ice" data-bg="assets/img/sk/bg-frostmere.webp" data-fig="assets/img/sk/hero-ysolde.webp" data-figw="588" data-alt="Ysolde, painted portrait" data-no="Ice" data-name="Ysolde" data-say="Last Warden of the Water Spire. Plans everything and hates risks." data-cw="#3aa6ff"><img src="assets/img/sk/hero-ysolde.webp" width="588" height="900" alt="" loading="lazy"><span>Ysolde</span></button></li>
     <li><button type="button" aria-pressed="false" aria-label="Volt, Lightning" data-bg="assets/img/sk/bg-heart-of-the-storm.webp" data-fig="assets/img/sk/hero-volt.webp" data-figw="555" data-alt="Volt, painted portrait" data-no="Lightning" data-name="Volt" data-say="Sky-ship captain and storm chaser. Loves danger a little too much." data-cw="#ffe14d"><img src="assets/img/sk/hero-volt.webp" width="555" height="900" alt="" loading="lazy"><span>Volt</span></button></li>
@@ -139,6 +139,6 @@
 </footer>
 <script src="assets/vendor/motion-12.43.0.js" defer></script>
 <script src="assets/site.js" defer></script>
-<script src="assets/game.js" defer></script>
+<script src="assets/game.js?v=5" defer></script>
 </body>
 </html>
