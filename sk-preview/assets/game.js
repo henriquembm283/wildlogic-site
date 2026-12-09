@@ -4,18 +4,20 @@
   document.querySelectorAll("[data-stage]").forEach((root) => {
     const layers = [...root.querySelectorAll(".stage-bd img")], picks = [...root.querySelectorAll(".stage-picks button")];
     const info = root.querySelector(".stage-info"), fields = [...root.querySelectorAll("[data-f]")], figBox = root.querySelector(".stage-fig"), fig = figBox && figBox.querySelector("img");
-    let top = 0, cur = picks.find((b) => b.getAttribute("aria-pressed") === "true"), wait = 0, near = false;
+    let done = null, top = 0, cur = picks.find((b) => b.getAttribute("aria-pressed") === "true"), wait = 0, near = false;
     // the moving painting: a short silent loop laid over the still one, only for picks that have it
     const vid = root.querySelector(".stage-vid");
     // the moving hero: a see-through loop that sits exactly over the still portrait (Safari cannot show see-through WebM, so it keeps the still)
     const fvid = root.querySelector(".fig-vid"), alpha = !/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent) && !!document.createElement("video").canPlayType('video/webm; codecs="vp9"');
     const act = (b) => {
       if (!fvid) return; figBox.classList.remove("live"); const src = b && b.dataset.figvid;
-      if (!src || reduce || !near || !alpha) { fvid.pause(); return; }
+      // the hero moves once when picked, then rests on the still portrait
+      if (!src || reduce || !near || !alpha || done === b) { fvid.pause(); return; }
       const ready = () => { if (cur === b && fvid.getAttribute("src") === src) figBox.classList.add("live"); };
-      if (fvid.getAttribute("src") !== src) { fvid.src = src; fvid.addEventListener("playing", ready, { once: true }); } else ready();
+      if (fvid.getAttribute("src") !== src) { fvid.src = src; fvid.addEventListener("playing", ready, { once: true }); } else { fvid.currentTime = 0; fvid.addEventListener("playing", ready, { once: true }); }
       fvid.play().catch(() => {});
     };
+    if (fvid) fvid.addEventListener("ended", () => { done = cur; figBox.classList.remove("live"); });
     // the flame in a hero's hand: drawn live on a small canvas that follows the hand through the loop, frame by frame
     const fx = figBox && figBox.querySelector(".fig-fx"), g = fx && fx.getContext("2d"), tracks = {}; let raf = 0, track = null, sparks = [], then = 0;
     const burn = (now) => {
@@ -45,7 +47,7 @@
       vid.play().catch(() => {});
     };
     const show = (b) => {
-      if (b === cur) return; cur = b;
+      if (b === cur) return; cur = b; done = null;
       picks.forEach((p) => p.setAttribute("aria-pressed", p === b ? "true" : "false"));
       fields.forEach((f) => { f.textContent = b.dataset[f.dataset.f] || ""; });
       root.style.setProperty("--cw", b.dataset.cw || ""); root.style.setProperty("--cs", b.dataset.cs || "transparent");
@@ -62,7 +64,7 @@
       }
     };
     picks.forEach((b) => {
-      b.addEventListener("click", () => show(b));
+      b.addEventListener("click", () => { if (b === cur && done === b) { done = null; act(b); } else show(b); });
       b.addEventListener("focus", () => show(b));
       // a short pause so sweeping the mouse across the row does not flash every painting
       b.addEventListener("pointerenter", (e) => { if (e.pointerType !== "mouse") return; clearTimeout(wait); wait = setTimeout(() => show(b), 70); });
