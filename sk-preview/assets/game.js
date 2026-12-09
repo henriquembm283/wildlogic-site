@@ -10,14 +10,16 @@
     // the moving hero: a see-through loop that sits exactly over the still portrait (Safari cannot show see-through WebM, so it keeps the still)
     const fvid = root.querySelector(".fig-vid"), alpha = !/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent) && !!document.createElement("video").canPlayType('video/webm; codecs="vp9"');
     const act = (b) => {
-      if (!fvid) return; figBox.classList.remove("live"); const src = b && b.dataset.figvid;
-      // the hero moves once when picked, then rests on the still portrait
-      if (!src || reduce || !near || !alpha || done === b) { fvid.pause(); return; }
+      if (!fvid) return; const src = b && b.dataset.figvid;
+      // the hero moves once when picked, then rests on the last frame of the move (no swap back to the picture, so nothing flickers)
+      if (done === b && fvid.getAttribute("src") === src) return;
+      figBox.classList.remove("live");
+      if (!src || reduce || !near || !alpha) { fvid.pause(); return; }
       const ready = () => { if (cur === b && fvid.getAttribute("src") === src) figBox.classList.add("live"); };
       if (fvid.getAttribute("src") !== src) { fvid.src = src; fvid.addEventListener("playing", ready, { once: true }); } else { fvid.currentTime = 0; fvid.addEventListener("playing", ready, { once: true }); }
       fvid.play().catch(() => {});
     };
-    if (fvid) fvid.addEventListener("ended", () => { done = cur; figBox.classList.remove("live"); });
+    if (fvid) fvid.addEventListener("ended", () => { done = cur; });
     // the flame in a hero's hand: drawn live on a small canvas that follows the hand through the loop, frame by frame
     const fx = figBox && figBox.querySelector(".fig-fx"), g = fx && fx.getContext("2d"), tracks = {}; let raf = 0, track = null, sparks = [], then = 0;
     const burn = (now) => {
